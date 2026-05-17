@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Checkout - Ghost Pack</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #ff66c4;
+            --primary-hover: #f052b3;
+            --bg-body: #f4f5f7;
+            --bg-card: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-primary: 0 0 15px rgba(255, 102, 196, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center; 
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--bg-card);
+            min-height: 100vh;
+            position: relative;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 480px) {
+            .container {
+                min-height: auto;
+                height: 90vh;
+                max-height: 850px;
+                border-radius: 24px;
+                margin: 20px 0;
+            }
+        }
+
+        /* Views */
+        .view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-card);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+            opacity: 0;
+            pointer-events: none;
+            overflow-y: auto;
+        }
+
+        .view.active {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: all;
+            position: relative;
+        }
+
+        /* Banner */
+        .banner {
+            width: 100%;
+            height: 180px;
+            background-image: url('https://dlzpblyjxiqfa.cloudfront.net/2941467680/checkout-banners/iqqujf348drvwvkdux1chgijc');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        /* Product Profile */
+        .product-header {
+            padding: 0 24px;
+            margin-top: -50px;
+            position: relative;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .product-img-box {
+            width: 110px;
+            height: 110px;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+            padding: 12px;
+            margin-bottom: 16px;
+            border: 2px solid white;
+        }
+
+        .product-img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .product-title {
+            font-size: 26px;
+            font-weight: 900;
+            color: var(--primary);
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+            text-shadow: 0 0 12px rgba(255, 102, 196, 0.5); /* Glowing Title */
+        }
+
+        .product-price {
+            font-size: 34px;
+            font-weight: 900;
+            color: var(--primary);
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+            display: inline-block;
+        }
+        
+        .price-sub {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+            font-weight: 500;
+        }
+
+        /* Form area */
+        .form-area {
+            padding: 0 24px 32px 24px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        /* Floating Label Inputs */
+        .floating-group {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .floating-input {
+            width: 100%;
+            padding: 24px 16px 8px 16px;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+            background: #f9fafb;
+            border: 2px solid rgba(255, 102, 196, 0.3);
+            border-radius: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 12px rgba(255, 102, 196, 0.15);
+        }
+
+        .floating-label {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 15px;
+            font-weight: 500;
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+
+        .floating-input:focus,
+        .floating-input:not(:placeholder-shown) {
+            background: white;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(255, 102, 196, 0.35);
+        }
+
+        .floating-input:focus ~ .floating-label,
+        .floating-input:not(:placeholder-shown) ~ .floating-label {
+            top: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+
+
+        /* Button */
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 16px;
+            font-size: 18px;
+            font-weight: 800;
+            color: white;
+            background: var(--primary);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-primary);
+            position: relative;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .btn-submit {
+            animation: pulse-glow 2s infinite;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(to right, rgba(255,255,255,0), rgba(255,255,255,0.3), rgba(255,255,255,0));
+            transform: skewX(-20deg);
+            transition: all 0.5s ease;
+        }
+
+        .btn:hover::after {
+            left: 150%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            background: var(--primary-hover);
+            box-shadow: 0 0 25px rgba(255, 102, 196, 0.9);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 12px rgba(255, 102, 196, 0.6); }
+            50% { box-shadow: 0 0 30px rgba(255, 102, 196, 1); }
+            100% { box-shadow: 0 0 12px rgba(255, 102, 196, 0.6); }
+        }
+
+        /* Trust Badges */
+        .trust-badges {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 24px;
+            color: var(--primary);
+            text-shadow: 0 0 8px rgba(255, 102, 196, 0.4);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .trust-badges i {
+            color: var(--primary);
+            font-size: 16px;
+        }
+
+        /* Pix View Styles */
+        .pix-view-top {
+            padding: 32px 24px 24px;
+            text-align: center;
+        }
+
+        .pix-icon-wrapper {
+            width: 64px;
+            height: 64px;
+            background: rgba(255, 102, 196, 0.1);
+            color: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin: 0 auto 16px;
+            box-shadow: 0 0 15px rgba(255, 102, 196, 0.5);
+        }
+
+        .pix-title {
+            font-size: 24px; font-weight: 800; color: var(--text-main); margin-bottom: 8px;
+        }
+
+        .pix-subtitle {
+            font-size: 15px; color: var(--text-muted); line-height: 1.5;
+        }
+
+        .qr-card {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 24px;
+            padding: 24px;
+            margin: 0 24px 32px;
+            box-shadow: var(--shadow-md);
+            text-align: center;
+        }
+
+        .qr-image {
+            width: 200px; height: 200px;
+            margin: 0 auto 20px;
+            background: #fff;
+            padding: 10px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .qr-image img { width: 100%; height: 100%; object-fit: contain; }
+
+        .copy-box {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .copy-input {
+            width: 100%;
+            padding: 14px;
+            background: #f9fafb;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-family: monospace;
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+            outline: none;
+        }
+
+        .btn-copy {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(255, 102, 196, 0.6);
+        }
+        
+        .btn-copy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(255, 102, 196, 0.9);
+            background: var(--primary-hover);
+        }
+
+        .btn-copy.copied {
+            background: #10b981;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+
+        .bottom-action {
+            margin-top: auto;
+            padding: 24px;
+        }
+
+        /* Success View */
+        .success-wrapper {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            width: 90%; max-width: 360px; padding: 24px 0; text-align: center;
+            animation: fadeInScale 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            margin: auto;
+        }
+
+        .success-circle {
+            width: 72px; height: 72px;
+            background: rgba(255, 102, 196, 0.1);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--primary); font-size: 32px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(255, 102, 196, 0.3);
+        }
+
+        .success-title {
+            font-size: 26px; font-weight: 800; color: var(--text-main); margin-bottom: 12px; line-height: 1.2;
+        }
+
+        .success-desc {
+            font-size: 15px; color: var(--text-muted); margin-bottom: 32px; line-height: 1.6;
+            padding: 0 8px;
+        }
+
+        .support-card {
+            background: #fdfdfd;
+            border-radius: 16px;
+            padding: 24px 20px;
+            width: 100%;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .support-card p {
+            font-size: 13px; color: var(--text-muted); margin-bottom: 8px; font-weight: 500;
+        }
+
+        .support-card a {
+            display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+            font-size: 15px; color: var(--primary); text-decoration: none; font-weight: 800;
+            text-shadow: 0 0 6px rgba(255, 102, 196, 0.2);
+            transition: opacity 0.3s;
+        }
+        
+        .support-card a:hover { opacity: 0.8; }
+
+        @keyframes fadeInScale {
+            0% { transform: scale(0.95) translateY(10px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* Loader */
+        .loader-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.85); backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .loader-overlay.active { opacity: 1; pointer-events: all; }
+        .spinner {
+            width: 48px; height: 48px;
+            border: 4px solid rgba(255, 102, 196, 0.2);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+
+        /* Terms Link & Metallic Effect */
+        .terms-link {
+            display: block;
+            text-align: center;
+            margin-top: 16px;
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .terms-link:hover {
+            transform: translateY(-1px) scale(1.05);
+            background: linear-gradient(
+                90deg, 
+                #f052b3 0%, 
+                #ff99d6 25%, 
+                #ffffff 50%, 
+                #ff99d6 75%, 
+                #f052b3 100%
+            );
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: metallic-shine 2s linear infinite;
+            text-shadow: 0 0 10px rgba(255, 102, 196, 0.3);
+        }
+
+        @keyframes metallic-shine {
+            to { background-position: 200% center; }
+        }
+
+        .terms-content {
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .terms-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 24px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Loader -->
+        <div class="loader-overlay" id="loader">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- 1: Checkout Form View -->
+        <div class="view active" id="view-checkout">
+            <div class="banner"></div>
+            
+            <div class="product-header">
+                <div class="product-img-box">
+                    <img src="https://dlzpblyjxiqfa.cloudfront.net/2941467680/products/rwdgbltjvgpdzusw3o1wqptkx" alt="Ghost Pack">
+                </div>
+                <h1 class="product-title">Ghost Pack</h1>
+                <div class="product-price" id="total-price">R$ 12,90</div>
+                <div class="price-sub">Pagamento único</div>
+            </div>
+
+            <div class="form-area">
+                <form id="checkout-form">
+                    <div class="floating-group">
+                        <input type="text" id="name" class="floating-input" placeholder=" " required autocomplete="name">
+                        <label class="floating-label" for="name">Nome completo</label>
+                    </div>
+
+                    <div class="floating-group">
+                        <input type="email" id="email" class="floating-input" placeholder=" " required autocomplete="email">
+                        <label class="floating-label" for="email">Seu melhor e-mail</label>
+                    </div>
+
+
+
+                    <button type="submit" class="btn btn-submit" id="btn-gerar">
+                        <i class="fa-solid fa-qrcode"></i>
+                        Gerar Pagamento Pix
+                    </button>
+                    
+                    <div class="trust-badges">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Pagamento 100% Seguro</span>
+                    </div>
+
+                    <a class="terms-link" id="open-terms">
+                        <i class="fa-solid fa-file-contract"></i> Termos e Privacidade
+                    </a>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2: Pix View -->
+        <div class="view" id="view-pix">
+            <div class="pix-view-top">
+                <div class="pix-icon-wrapper">
+                    <i class="fa-brands fa-pix"></i>
+                </div>
+                <h2 class="pix-title">Pedido Gerado!</h2>
+                <p class="pix-subtitle">Escaneie o QR Code abaixo ou copie o código para pagar no app do seu banco.</p>
+            </div>
+
+            <div class="qr-card">
+                <div class="qr-image">
+                    <img src="" alt="QR Code Pix">
+                </div>
+
+                <div class="copy-box">
+                    <input type="text" class="copy-input" id="pix-code" value="" readonly>
+                    
+                    <button class="btn-copy" id="btn-copy" type="button">
+                        <i class="fa-regular fa-copy"></i>
+                        <span id="copy-text">Copiar código PIX</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bottom-action">
+                <button class="btn" id="btn-confirm" type="button">
+                    <i class="fa-solid fa-check"></i>
+                    Já realizei o pagamento
+                </button>
+            </div>
+        </div>
+
+        <!-- 4: Terms View -->
+        <div class="view" id="view-terms">
+            <div class="terms-content">
+                <div class="terms-card">
+                    <h2 style="font-size: 24px; font-weight: 900; color: var(--primary); margin-bottom: 20px; text-align: center;">Termos e Privacidade</h2>
+                    
+                    <div style="font-size: 14px; line-height: 1.6; color: var(--text-main); display: flex; flex-direction: column; gap: 16px;">
+                        <p>Ao adquirir o <strong>Ghost Pack</strong>, você declara estar de acordo com nossas normas:</p>
+                        
+                        <div style="background: rgba(255, 102, 196, 0.05); padding: 18px; border-radius: 16px; border-left: 4px solid var(--primary);">
+                            <p style="font-weight: 800; color: var(--primary); margin-bottom: 6px; font-size: 15px;">⚠️ POLÍTICA DE NÃO REEMBOLSO</p>
+                            <p>Por se tratar de um <strong>produto digital com entrega imediata</strong> e acesso instantâneo ao conteúdo, informamos que <strong>NÃO ACEITAMOS REEMBOLSOS</strong> sob nenhuma circunstância após a confirmação do pagamento.</p>
+                        </div>
+                        
+                        <p><strong>Uso do Produto:</strong> O Ghost Pack é uma ferramenta de software para otimização. Não garantimos resultados específicos, pois estes dependem do hardware e da prática do usuário.</p>
+                        
+                        <p><strong>Privacidade:</strong> Seus dados são protegidos e usados apenas para identificação do seu acesso vitalício ao produto.</p>
+                    </div>
+                </div>
+
+                <button class="btn" id="btn-back-terms">
+                    <i class="fa-solid fa-arrow-left"></i> Voltar ao Checkout
+                </button>
+            </div>
+        </div>
+
+        <!-- 3: Success View -->
+        <div class="view" id="view-success">
+            <div class="success-wrapper">
+                <div class="success-circle">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h2 class="success-title">Pedido Confirmado!</h2>
+                <p class="success-desc">Seu pagamento foi enviado e estamos processando. Mande uma mensagem para o email abaixo!</p>
+                
+                <div class="support-card">
+                    <p>Precisa de ajuda ou tem dúvidas?</p>
+                    <a href="mailto:ghostsensii@outlook.com"><i class="fa-regular fa-envelope"></i> ghostsensii@outlook.com</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const form = document.getElementById('checkout-form');
+        const viewCheckout = document.getElementById('view-checkout');
+        const viewPix = document.getElementById('view-pix');
+        const viewSuccess = document.getElementById('view-success');
+        const loader = document.getElementById('loader');
+        
+        const btnCopy = document.getElementById('btn-copy');
+        const pixCodeInput = document.getElementById('pix-code');
+        const btnConfirm = document.getElementById('btn-confirm');
+        const priceDisplay = document.getElementById('total-price');
+        
+        const openTerms = document.getElementById('open-terms');
+        const btnBackTerms = document.getElementById('btn-back-terms');
+        const viewTerms = document.getElementById('view-terms');
+
+
+        // Initial Price Configuration
+        const BASE_PRICE = 12.90;
+
+
+        // Flow transitions
+        function switchView(fromView, toView) {
+            fromView.classList.remove('active');
+            toView.classList.add('active');
+            setTimeout(() => {
+                toView.scrollTop = 0;
+                window.scrollTo(0,0);
+            }, 10);
+        }
+
+        // PIX EMV Class
+        class Pix {
+            constructor(pixKey, merchantName, merchantCity, txid, amount) {
+                this.pixKey = pixKey;
+                this.merchantName = merchantName.substring(0, 25);
+                this.merchantCity = merchantCity.substring(0, 15);
+                this.txid = txid;
+                this.amount = amount.toFixed(2);
+            }
+            _pad(value) { return value.toString().padStart(2, '0'); }
+            _format(id, value) { return id + this._pad(value.length) + value; }
+            getPayload() {
+                const payloadKey = this._format("01", this.pixKey);
+                const merchantAccountInfo = this._format("26", "0014br.gov.bcb.pix" + payloadKey);
+                const merchantCategoryCode = "52040000";
+                const transactionCurrency = "5303986";
+                const transactionAmount = this._format("54", this.amount);
+                const countryCode = "5802BR";
+                const merchantName = this._format("59", this.merchantName);
+                const merchantCity = this._format("60", this.merchantCity);
+                const additionalDataFieldTemplate = this._format("62", this._format("05", this.txid));
+                let payload = "000201" + merchantAccountInfo + merchantCategoryCode + transactionCurrency + transactionAmount + countryCode + merchantName + merchantCity + additionalDataFieldTemplate + "6304";
+                return payload + this.getCRC16(payload);
+            }
+            getCRC16(payload) {
+                let polynomial = 0x1021;
+                let resultado = 0xFFFF;
+                for (let i = 0; i < payload.length; i++) {
+                    resultado ^= payload.charCodeAt(i) << 8;
+                    for (let j = 0; j < 8; j++) {
+                        if ((resultado & 0x8000) !== 0) resultado = (resultado << 1) ^ polynomial;
+                        else resultado = (resultado << 1);
+                    }
+                }
+                return (resultado & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+            }
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value.trim();
+            if(!name) return;
+
+            loader.classList.add('active');
+
+            try {
+                // Settings
+                const pixKey = "hnzdev@outlook.com";
+                const txid = "GHOST1290" + Math.floor(Math.random() * 1000); 
+                const amountToPay = BASE_PRICE; 
+
+                
+                let merchantName = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z\s]/g, "");
+                if (merchantName.length === 0) merchantName = "Ghost Pack";
+                
+                const pix = new Pix(pixKey, merchantName, "Sao Paulo", txid, amountToPay);
+                const payload = pix.getPayload();
+
+                // Applying Payload
+                document.querySelector('.qr-image img').src = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" + encodeURIComponent(payload);
+                pixCodeInput.value = payload;
+
+                setTimeout(() => {
+                    loader.classList.remove('active');
+                    viewCheckout.style.position = 'absolute'; 
+                    switchView(viewCheckout, viewPix);
+                }, 800);
+                
+            } catch(error) {
+                console.error("PIX:", error);
+                alert("Erro ao validar pagamento. Tente novamente.");
+                loader.classList.remove('active');
+            }
+        });
+
+        btnCopy.addEventListener('click', () => {
+            pixCodeInput.select();
+            pixCodeInput.setSelectionRange(0, 99999);
+            
+            navigator.clipboard.writeText(pixCodeInput.value).then(() => {
+                btnCopy.classList.add('copied');
+                btnCopy.innerHTML = '<i class="fa-solid fa-check"></i><span>Código Copiado!</span>';
+                
+                setTimeout(() => {
+                    btnCopy.classList.remove('copied');
+                    btnCopy.innerHTML = '<i class="fa-regular fa-copy"></i><span>Copiar código PIX</span>';
+                }, 3000);
+            });
+        });
+
+        btnConfirm.addEventListener('click', () => {
+            loader.classList.add('active');
+            setTimeout(() => {
+                const phone = "5544997630042";
+                const message = encodeURIComponent("gostaria de acessar o produto ghost pack");
+                window.location.href = `https://wa.me/${phone}?text=${message}`;
+            }, 800);
+        });
+
+        // Terms Logic
+        openTerms.addEventListener('click', () => {
+            switchView(viewCheckout, viewTerms);
+        });
+
+        btnBackTerms.addEventListener('click', () => {
+            switchView(viewTerms, viewCheckout);
+        });
+    </script>
+</body>
+</html>
